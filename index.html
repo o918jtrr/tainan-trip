@@ -14,6 +14,7 @@ header{padding:8px 10px 6px;background:var(--cream)}
 #card{margin-top:6px;background:var(--gold);border:2px solid var(--ink);border-radius:14px;padding:8px 10px;display:flex;gap:8px;align-items:center}
 #card div{flex:1}#card b{display:block;font-size:17px}#card span{font-size:13px;font-weight:700}
 #card a{flex:none;background:var(--ink);color:var(--cream);text-decoration:none;font-weight:800;border-radius:10px;padding:8px 10px;font-size:13px}
+[hidden]{display:none!important}
 #map{flex:1;min-height:300px}
 #gps{position:absolute;right:12px;bottom:150px;z-index:500;background:#fff;border:2px solid var(--ink);border-radius:12px;font:inherit;font-weight:800;padding:10px 12px}
 #list{max-height:140px;overflow:auto;padding:6px 10px;background:#fff;border-top:2px solid var(--ink)}
@@ -54,7 +55,7 @@ let plan='A';try{plan=localStorage.getItem('gps-plan')||'A'}catch(e){}
 const stops=d=>d==3?D3B.concat(D3P[plan]):D[d];
 const nowMin=d=>{const[Y,M,Dd]=DATE[d];return Math.floor((new Date()-new Date(Y,M,Dd))/60000)};
 const map=L.map('map',{zoomControl:false}).setView([22.995,120.203],14);L.control.zoom({position:'topright'}).addTo(map);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:19,attribution:'© OpenStreetMap © CARTO'}).addTo(map);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
 let layer=L.layerGroup().addTo(map),day=1,target=-1,me=null,meM=null,meC=null,follow=false;
 function pickDay(d){day=d;target=-1;document.querySelectorAll('#days button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===d));document.getElementById('plans').hidden=d!==3;draw(true)}
 function draw(fit){layer.clearLayers();const st=stops(day);const ll=[];
