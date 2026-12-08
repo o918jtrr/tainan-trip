@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>台南微醺吃喝團｜GPS 地圖</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--ink:#2B1E16;--brick:#C8442F;--gold:#F2B544;--cream:#FBF1E3}
+*{box-sizing:border-box}html,body{margin:0;height:100%;font:15px/1.45 system-ui,'Noto Sans TC',sans-serif;color:var(--ink);background:var(--cream)}
+#app{display:flex;flex-direction:column;height:100%}
+header{padding:8px 10px 6px;background:var(--cream)}
+.row{display:flex;gap:6px;overflow-x:auto}
+.row button{flex:none;font:inherit;font-weight:800;border:2px solid var(--ink);background:#fff;color:var(--ink);border-radius:999px;padding:6px 12px;min-height:40px}
+.row button[aria-pressed=true]{background:var(--ink);color:var(--cream)}
+#plans button[aria-pressed=true]{background:var(--brick);border-color:var(--brick)}
+#card{margin-top:6px;background:var(--gold);border:2px solid var(--ink);border-radius:14px;padding:8px 10px;display:flex;gap:8px;align-items:center}
+#card div{flex:1}#card b{display:block;font-size:17px}#card span{font-size:13px;font-weight:700}
+#card a{flex:none;background:var(--ink);color:var(--cream);text-decoration:none;font-weight:800;border-radius:10px;padding:8px 10px;font-size:13px}
+#map{flex:1;min-height:300px}
+#gps{position:absolute;right:12px;bottom:150px;z-index:500;background:#fff;border:2px solid var(--ink);border-radius:12px;font:inherit;font-weight:800;padding:10px 12px}
+#list{max-height:140px;overflow:auto;padding:6px 10px;background:#fff;border-top:2px solid var(--ink)}
+#list li{padding:6px 0;border-bottom:1px solid #eee;cursor:pointer}#list li.on{color:var(--brick);font-weight:800}
+#list ol{margin:0;padding-left:22px}
+.pin{background:#fff;border:2px solid var(--ink);border-radius:999px;font-weight:800;font-size:12px;width:24px;height:24px;display:grid;place-items:center}
+.pin.on{background:var(--gold)}
+.me{width:18px;height:18px;border-radius:50%;background:#1E6FE8;border:3px solid #fff;box-shadow:0 0 0 2px #1E6FE8}
+</style></head><body><div id="app">
+<header>
+<div class="row" id="days"></div>
+<div class="row" id="plans" style="margin-top:6px" hidden></div>
+<div id="card"><div><b id="cb">–</b><span id="cs"></span></div><a id="nav" href="#" target="_blank" rel="noopener">導航</a></div>
+</header>
+<div id="map"></div>
+<button id="gps" type="button">📍 開啟定位</button>
+<div id="list"><ol id="ol"></ol></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const LEGS="tra>stay|1662|229969,1202134;0,2;-2,-1;0,1;-23,-5;1,-13;-1,-22;29,-85;-4,-2;1,-1\nstay>nue|232|229970,1202008;-1,2;-6,-3;-12,-3\nnue>chikan|470|229951,1202004;12,3;5,2;-1,2;5,2;-2,11;5,0;-1,0\nchikan>tcrc|263|229974,1202024;1,0;-5,0;0,-3;3,-10;-4,-2;1,0\ntcrc>yongle|267|229970,1202009;1,-5;-1,-5;-2,-1;4,-9;3,1\nyongle>stay|264|229975,1201990;-3,-1;-4,9;2,1;1,5;-1,4\nstay>chengshi|1076|229970,1202008;-1,2;-6,-3;-4,-1;-1,0;-16,-5;3,-9;-37,-13;-3,3;-5,-1;-1,3;-4,0;0,-3\nchengshi>laodie|957|229895,1201981;1,-5;8,3;3,-10;42,10;19,8\nlaodie>yoyo|1873|229968,1201987;-4,-2;-21,70;-4,9;-3,4;-24,15;-4,5;-17,-11;-1,0;-19,14;0,-5\nyoyo>wumiao|1522|229871,1202086;0,5;31,-23;20,-14;5,2;3,-4;13,3;11,-37;6,2;2,2;4,1\nwumiao>yuhuang|837|229966,1202023;-4,-1;6,3;-5,16;21,8;0,6;12,8;3,5\nyuhuang>error22|1150|229999,1202068;-2,1;-3,6;-2,2;-37,-20;-25,-5;-1,-4;-3,-2;-2,1;-2,2;1,5;-7,4\nerror22>potta|889|229916,1202058;7,-4;3,1;2,-1;2,-2;-1,-5;-3,-1;-2,1;-5,-20;7,-33;5,1\npotta>anping|4553|229931,1201995;4,2;2,-7;8,3;29,-90;5,-36;5,-60;-4,-66;2,-19;5,-31;6,-21;3,-22;6,-32;1,-5;7,0;-2,-8;2,-5;1,1;1,4;3,1;-1,0\nanping>yuguang|4186|230014,1201604;-3,2;-1,-3;0,-2;1,-1;-1,-2;-2,5;2,8;-7,0;-1,5;-5,24;-11,-4;-11,-1;-14,3;-11,0;-83,7;-4,-35;-11,3;-4,0;-33,-46;1,-2;5,-4;-1,-8;23,-15;-4,-6;-1,-4;-2,-4;3,-3;-6,-9;-1,0;-2,8;-2,3\nyuguang>zhuji|7139|229828,1201523;2,-3;2,-8;1,0;5,7;-5,4;-3,3;-1,-1;-5,3;-5,8;6,14;-5,3;1,8;-5,4;-1,2;34,49;-1,3;2,33;-1,9;-18,109;-6,51;13,17;15,16;-5,63;0,33;6,0;0,2;10,4;-1,62;18,1;15,4;23,5;5,18;-3,3;0,4;3,2;4,0;7,12;1,0;-2,-3\nzhuji>oldtown|680|229934,1202064;2,4;-15,9;-4,28;-14,-2\noldtown>shennong|1893|229903,1202103;-5,-2;10,-13;4,-5;24,-15;3,-4;4,-9;25,-82;1,-2;2,0;4,-11;3,1;-2,4\nshennong>w33025|450|229976,1201965;-3,7;20,9;-1,3;2,1;1,4;2,1\nw33025>stay|474|229997,1201990;-4,-2;-2,1;-3,10;-2,-3;-9,10;-4,0;-2,-2;-1,4\nstay>alfee|1148|229970,1202008;-1,2;-6,-3;-4,-1;-1,0;-15,49;-4,9;-3,4;-6,25;4,1\nalfee>amei|590|229934,1202094;-4,-1;3,-10;-4,-1;-5,-7;-3,2;-10,-15;5,-4\namei>handwich|3272|229916,1202058;-14,10;-31,23;-24,21;-16,0;-21,10;11,38;-29,19;0,6;-1,2;-48,45;-15,16;4,3;-2,2\nhandwich>chimei|5401|229730,1202253;-7,7;-2,0;0,15;-145,1;-2,9;1,16;-2,13;-23,-1;-3,7;0,10;-2,5;-15,-6;-103,-21;-20,-9;-11,-1;-5,-11;-2,-12;-7,6;-18,8;-6,-14;-1,-6;-3,-6;-2,-1;-3,0\nchimei>xgy|8391|229349,1202262;3,0;2,1;3,6;1,6;6,14;20,-9;33,-33;23,-43;84,-23;92,-12;16,-1;26,-6;38,-7;88,-20;47,-23;16,0;24,-21;19,-14;12,-9;20,-14;5,2;3,-4;27,6;18,-52;1,-11;-4,2\nxgy>huayuan|1935|229972,1201997;-1,2;-3,-1;4,-9;40,16;10,-1;2,-8;13,5;4,1;54,-2;12,6;4,1;5,0;-1,-6\nhuayuan>swallow|1795|230115,1202001;1,5;-8,-1;-13,-6;-54,0;-3,1;-4,4;-2,6;-15,52;-12,-5;-1,6\nswallow>moonrock|456|230004,1202063;-10,32;-3,-1;-3,6\nmoonrock>stay|1311|229988,1202100;3,-6;3,1;9,-30;-5,-10;-1,0;0,-3;-2,-1;1,-4;-2,-2;2,-6;-1,-3;-6,-3;1,-4;-13,-6;2,-9;-10,-5;1,-1\nstay>ringring|3382|229970,1202008;-1,2;-6,-3;-4,-1;-1,0;-15,49;-5,11;-2,2;-24,15;-4,5;-17,24;-4,0;-1,3;1,4;0,2;-15,48;0,1;-2,1;-3,7;0,1;2,2;-18,55;-4,10;-6,7;7,6;2,4;0,1;-6,-1;0,2\nringring>tnam2|2917|229844,1202265;0,-2;6,1;0,-1;-2,-4;-7,-6;6,-7;4,-10;18,-55;2,-2;1,-4;1,-3;-1,-2;15,-49;1,-1;5,-4;-1,-3;-3,-2;1,-34;21,-15;-3,-12;0,-15;0,3;-5,0;-1,-1;2,-3\ntnam2>mahei|602|229904,1202034;-2,-1;2,-2;4,0;0,-5;38,9\nmahei>wuli|796|229946,1202035;-13,-4;12,-39;-5,-2;1,-8;-3,-1;1,-2;-2,0\nwuli>stay|654|229937,1201979;2,0;0,-2;10,2;13,5;-2,12;11,4;0,4;-1,4\nstay>hsr|13560|229970,1202008;-1,2;-6,-3;-4,-1;-1,0;-15,49;-5,11;-2,2;-24,15;-4,5;-17,24;-3,-1;-1,2;-1,3;1,3;0,2;-15,48;0,1;-2,1;-2,5;-1,3;2,2;-1,1;-17,54;-3,7;-86,117;-5,18;-6,8;-3,6;-3,23;-28,93;-2,9;-10,1;-25,9;-17,5;-52,5;0,4;-2,5;-11,15;-12,5;-5,-1;-28,73;-24,96;-32,9;-25,9;-5,3;-30,13;-170,84;-5,1;-26,13;-3,-8;5,-2;2,2;1,0;1,0;0,-2;4,-2";
+const P={stay:[22.99701,120.20085,'住宿'],hsr:[22.92464,120.28566,'高鐵台南站'],nue:[22.99513,120.20025,'鵺珈琲'],tcrc:[22.99686,120.20082,'TCRC'],yongle:[22.99749,120.19886,'永樂牛肉湯'],
+chengshi:[22.98941,120.19811,'誠實鍋燒'],laodie:[22.99684,120.19872,'My老爹紅茶'],yoyo:[22.98711,120.20859,'又又美'],wumiao:[22.9966,120.20218,'武廟'],yuhuang:[22.99995,120.20692,'玉皇宮'],error22:[22.9917,120.20591,'Error22'],potta:[22.99307,120.1996,'椪騰古著'],anping:[23.00151,120.16062,'安平古堡'],yuguang:[22.98277,120.15229,'漁光島'],zhuji:[22.9936,120.20629,'竹記冬菜鴨'],oldtown:[22.99037,120.21013,'OLD TOWN 拍貼'],shennong:[22.99757,120.19655,'神農街'],w33025:[22.99971,120.19898,'33025'],
+alfee:[22.99345,120.2093,'艾咖啡'],amei:[22.99167,120.20594,'阿美嬤紅茶'],handwich:[22.97285,120.2252,'HANDWICH'],chimei:[22.93456,120.22603,'奇美博物館'],xgy:[22.99716,120.19961,'小公園擔仔麵'],jintian:[22.99459,120.1953,'今天啥款'],huayuan:[23.01124,120.20023,'花園夜市'],swallow:[23.0003,120.20624,'Swallow'],moonrock:[22.99889,120.21004,'MOONROCK'],
+ringring:[22.98455,120.22653,'粼粼'],tnam2:[22.99055,120.20345,'美術館 2 館'],mahei:[22.99462,120.2033,'瑪黑家'],wuli:[22.9937,120.19783,'WULI 巴斯克']};
+const D={1:[['hsr','20:20'],['stay','20:55','car'],['nue','21:05','walk'],['tcrc','22:30','walk'],['yongle','24:50','walk'],['stay','25:30','walk']],
+2:[['stay','10:55'],['chengshi','11:15','ride'],['laodie','12:05','ride'],['yoyo','12:25','ride'],['wumiao','13:10','ride'],['yuhuang','13:35','ride'],['error22','14:10','ride'],['potta','15:00','ride'],['anping','15:40','ride'],['yuguang','16:20','ride'],['zhuji','17:50','ride'],['oldtown','18:50','ride'],['shennong','19:30','ride'],['w33025','20:05','walk'],['stay','23:30','walk']],
+4:[['stay','10:55'],['ringring','11:10','ride'],['tnam2','13:05','ride'],['mahei','14:25','ride'],['wuli','14:50','ride'],['stay','16:20','ride'],['hsr','17:25','ride']]};
+const D3B=[['stay','10:55'],['alfee','11:10','ride'],['amei','11:55','ride'],['handwich','12:20','ride'],['chimei','12:50','ride'],['stay','16:30','ride'],['xgy','18:25','walk']];
+const D3P={A:[['stay','19:20','walk'],['swallow','20:45','walk'],['moonrock','22:00','walk'],['stay','23:45','walk']],B:[['jintian','19:15','walk'],['swallow','20:45','walk'],['stay','22:15','walk']],C:[['huayuan','19:15','ride'],['swallow','20:45','ride'],['stay','22:15','walk']]};
+const DATE={1:[2026,11,8],2:[2026,11,9],3:[2026,11,10],4:[2026,11,11]},LBL={1:'12/8 二',2:'12/9 三',3:'12/10 四',4:'12/11 五'};
+const R={};LEGS.trim().split('\n').forEach(l=>{const[k,m,g]=l.split('|');let a=0,b=0;R[k]=g.split(';').map(p=>{const[x,y]=p.split(',').map(Number);a+=x;b+=y;return[a/1e4,b/1e4]})});
+R['chimei>stay']=R['chimei>xgy'];R['hsr>stay']=R['stay>hsr'].slice().reverse();
+const T=t=>{const[h,m]=t.split(':').map(Number);return h*60+m},hm=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const dist=(a,b)=>{const r=Math.PI/180,q=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2;return 12742000*Math.asin(Math.sqrt(q))};
+let plan='A';try{plan=localStorage.getItem('gps-plan')||'A'}catch(e){}
+const stops=d=>d==3?D3B.concat(D3P[plan]):D[d];
+const nowMin=d=>{const[Y,M,Dd]=DATE[d];return Math.floor((new Date()-new Date(Y,M,Dd))/60000)};
+const map=L.map('map',{zoomControl:false}).setView([22.995,120.203],14);L.control.zoom({position:'topright'}).addTo(map);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:19,attribution:'© OpenStreetMap © CARTO'}).addTo(map);
+let layer=L.layerGroup().addTo(map),day=1,target=-1,me=null,meM=null,meC=null,follow=false;
+function pickDay(d){day=d;target=-1;document.querySelectorAll('#days button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===d));document.getElementById('plans').hidden=d!==3;draw(true)}
+function draw(fit){layer.clearLayers();const st=stops(day);const ll=[];
+ st.forEach((s,i)=>{if(i===0)return;const a=st[i-1][0],b=s[0];const g=R[a+'>'+b]||[[P[a][0],P[a][1]],[P[b][0],P[b][1]]];L.polyline(g,{color:s[2]==='walk'?'#B97A45':'#C8442F',weight:5,opacity:.8,dashArray:s[2]==='walk'?'4 8':null}).addTo(layer);ll.push(...g)});
+ const nm=nowMin(day);let nxt=st.findIndex(s=>T(s[1])>=nm);if(nxt<0)nxt=st.length-1;if(target<0)target=nxt;
+ const seen={};st.forEach((s,i)=>{const k=s[0];const on=i===target;if(seen[k]&&!on)return;seen[k]=1;L.marker([P[k][0],P[k][1]],{icon:L.divIcon({className:'',html:`<div class="pin${on?' on':''}">${i+1}</div>`,iconSize:[24,24],iconAnchor:[12,12]})}).bindTooltip(`${s[1].replace(/^2([4-9])/,(m,x)=>'0'+(x-4))} ${P[k][2]}`,{permanent:on||st.length<8,direction:'top',offset:[0,-10]}).on('click',()=>{target=i;draw(false)}).addTo(layer)});
+ document.getElementById('ol').innerHTML=st.map((s,i)=>`<li data-i="${i}" class="${i===target?'on':''}">${hm(T(s[1]))}｜${P[s[0]][2]}</li>`).join('');
+ if(fit)map.fitBounds(L.latLngBounds(ll.length?ll:st.map(s=>[P[s[0]][0],P[s[0]][1]])),{padding:[30,30]});card()}
+function card(){const st=stops(day),s=st[target],k=s[0],mode=s[2]||'walk';let sub=`${hm(T(s[1]))} 預計到`;
+ if(me){const m=dist(me,P[k]);sub+=`・離你約 ${m>=1000?(m/1000).toFixed(1)+' 公里':Math.round(m/10)*10+' 公尺'}，走路約 ${Math.max(1,Math.round(m*1.3/75))} 分、騎車約 ${Math.max(1,Math.round(m*1.3/250))+3} 分`}else sub+='・按「開啟定位」看你離它多遠';
+ document.getElementById('cb').textContent=`下一站：${P[k][2]}`;document.getElementById('cs').textContent=sub;
+ document.getElementById('nav').href=`https://www.google.com/maps/dir/?api=1&destination=${P[k][0]},${P[k][1]}&travelmode=${mode==='walk'?'walking':'driving'}`}
+document.getElementById('days').innerHTML=[1,2,3,4].map(d=>`<button type="button" data-d="${d}">${LBL[d]}</button>`).join('');
+document.getElementById('plans').innerHTML=['A｜喝酒','B｜咖啡甜點','C｜逛夜市'].map(t=>`<button type="button" data-p="${t[0]}" aria-pressed="${t[0]===plan}">晚上 ${t}</button>`).join('');
+document.getElementById('days').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pickDay(+b.dataset.d)});
+document.getElementById('plans').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;plan=b.dataset.p;try{localStorage.setItem('gps-plan',plan)}catch(x){}document.querySelectorAll('#plans button').forEach(x=>x.setAttribute('aria-pressed',x===b));target=-1;draw(true)});
+document.getElementById('ol').addEventListener('click',e=>{const li=e.target.closest('li');if(!li)return;target=+li.dataset.i;draw(false);const k=stops(day)[target][0];map.flyTo([P[k][0],P[k][1]],16)});
+document.getElementById('gps').addEventListener('click',()=>{if(!navigator.geolocation){alert('這支手機的瀏覽器不支援定位');return}
+ if(me){follow=true;map.flyTo(me,16);return}
+ navigator.geolocation.watchPosition(p=>{me=[p.coords.latitude,p.coords.longitude];if(!meM){meM=L.marker(me,{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[18,18],iconAnchor:[9,9]}),zIndexOffset:1000}).addTo(map);meC=L.circle(me,{radius:p.coords.accuracy,color:'#1E6FE8',weight:1,fillOpacity:.1}).addTo(map);map.flyTo(me,16);document.getElementById('gps').textContent='📍 回到我'}else{meM.setLatLng(me);meC.setLatLng(me).setRadius(p.coords.accuracy)}card()},err=>{alert('沒辦法取得位置：請在瀏覽器設定允許這個網站使用位置。')},{enableHighAccuracy:true,maximumAge:10000})});
+let d0=1;for(const d of [1,2,3,4]){const n=nowMin(d);if(n>=-120&&n<=26*60){d0=d}}
+pickDay(d0);setInterval(()=>{if(target>=0){const st=stops(day),nm=nowMin(day);const nx=st.findIndex(s=>T(s[1])>=nm);if(nx>target){target=-1;draw(false)}}},60000);
+}
+</script></body></html>
